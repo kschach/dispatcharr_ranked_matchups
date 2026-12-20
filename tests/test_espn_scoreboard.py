@@ -28,7 +28,7 @@ import pytest
 
 SOURCES = Path(__file__).resolve().parent.parent / "sources"
 PKG = "dispatcharr_ranked_matchups.sources"
-DAY_URL = re.compile(r"/scoreboard\?dates=\d{8}&limit=1000$")
+DAY_URL = re.compile(r"/scoreboard\?dates=\d{8}&limit=1000(?:&groups=80)?$")
 
 
 class EspnEmulator:
@@ -179,6 +179,7 @@ def _sweeps():
     add("wnba", "WnbaPlayoffSource", "fetch_upcoming", "_fetch_bracket_games")
     add("nfl", "NflRegularSource", "fetch_upcoming", "_fetch_full_season_games")
     add("nfl", "NflPlayoffSource", "fetch_upcoming", "_fetch_bracket_games")
+    add("ncaaf_postseason", "NcaafPostseasonSource", "fetch_upcoming")
     add("ncaaw_basketball", "NcaawBasketballRegularSource", "fetch_upcoming", "_fetch_full_season_games")
     add("ncaaw_basketball", "NcaawBasketballPlayoffSource", "fetch_upcoming", "_fetch_bracket_games")
     add("ncaa_baseball", "NcaaBaseballRegularSource", "fetch_upcoming", "_fetch_full_season_games")

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- College football bowls and the College Football Playoff now reach the slate.
+  NCAA Football asked CollegeFootballData for the regular season only, so the
+  slate lost college football after the conference championships. The new
+  source reads the postseason from ESPN, needs no API key and uses none of the
+  CFBD monthly quota. Playoff games score on their round; a bowl scores a small
+  stage value (`BOWL`), so a bowl between unranked teams still clears a ★1
+  minimum.
+
 ## 2.1.6
 
 - With matchup logos enabled, a non-dry-run apply now deletes the matchup logo

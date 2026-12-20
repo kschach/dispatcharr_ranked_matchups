@@ -3594,7 +3594,7 @@ def _build_sources(settings: Dict[str, Any]):
         NcaaBaseballRegularSource, NcaaBaseballPlayoffSource, NcaaBaseballPlayoffBracketSource,
         NcaaSoftballRegularSource, NcaaSoftballPlayoffSource, NcaaSoftballPlayoffBracketSource,
         NcaaSoccerSource, NcaaSoccerCupSource,
-        NcaafSource, NcaamSource,
+        NcaafSource, NcaafPostseasonSource, NcaamSource,
         NflPlayoffSource, NflRegularSource,
         NhlPlayoffSource, NhlRegularSource, SoccerSource,
         F1Source, NascarSource, GolfSource, UfcSource,
@@ -3621,6 +3621,10 @@ def _build_sources(settings: Dict[str, Any]):
             api_key=cfbd_key,
             divisions=merged_settings.ncaaf_divisions(settings),
         ))
+    # Bowls and the playoff come from ESPN, so they need no CFBD key and keep
+    # coming when its monthly quota is used up.
+    if league_enabled(settings, "enable_ncaaf"):
+        sources.append(NcaafPostseasonSource())
     # NCAAM uses the same CFBD/CBB-Data Bearer token as NCAAF.
     if league_enabled(settings, "enable_ncaam") and cfbd_key:
         sources.append(NcaamSource(api_key=cfbd_key))

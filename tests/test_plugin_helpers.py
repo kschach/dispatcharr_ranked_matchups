@@ -1127,11 +1127,11 @@ class TestBuildSourcesToggles:
     """Make sure each enable_* toggle actually wires its source AND that
     keys-required sources are skipped when the key is absent."""
 
-    def test_no_key_skips_ncaaf(self, plugin, tmp_path, monkeypatch):
+    def test_no_key_leaves_only_the_keyless_postseason(self, plugin, tmp_path, monkeypatch):
         # Force the on-disk fallback to also miss
         monkeypatch.setattr(plugin, "CFBD_KEY_PATH", str(tmp_path / "missing"))
         sources = plugin._build_sources({"enable_ncaaf": True})
-        assert sources == []
+        assert [s.sport_label for s in sources] == ["NCAA Football Postseason"]
 
     def test_ncaam_wired_up(self, plugin, tmp_path, monkeypatch):
         # Same Bearer token as NCAAF.
@@ -1148,7 +1148,7 @@ class TestBuildSourcesToggles:
         monkeypatch.setattr(plugin, "CFBD_KEY_PATH", str(keyfile))
         sources = plugin._build_sources({"enable_ncaaf": True, "enable_ncaam": True})
         prefixes = sorted(s.sport_prefix for s in sources)
-        assert prefixes == ["CBB", "CFB"]
+        assert prefixes == ["CBB", "CFB", "CFB"]
 
     def test_all_off_by_default(self, plugin):
         # Public-release defaults: nothing enabled until the user opts in.
@@ -1163,7 +1163,7 @@ class TestBuildSourcesToggles:
         keyfile.write_text("fake-key")
         monkeypatch.setattr(plugin, "CFBD_KEY_PATH", str(keyfile))
         sources = plugin._build_sources({"enable_ncaaf": True})
-        assert [s.sport_prefix for s in sources] == ["CFB"]
+        assert [s.sport_label for s in sources] == ["NCAA Football", "NCAA Football Postseason"]
         assert sources[0].divisions == "fbs"
 
     def test_ncaaf_divisions_setting_is_forwarded(self, plugin, tmp_path, monkeypatch):

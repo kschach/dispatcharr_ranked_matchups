@@ -41,6 +41,7 @@ WRAPPERS = {
     "ncaa_soccer": 15.0,
     "ncaa_soccer_cup": 15.0,
     "ncaa_softball": 15.0,
+    "ncaaf_postseason": 15.0,
     "ncaaw_basketball": 15.0,
     "nfl": 15.0,
     "nhl": 15.0,
