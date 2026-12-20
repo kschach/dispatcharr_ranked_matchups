@@ -508,6 +508,19 @@ class NcaafSource(PointsBasedSportSource):
 
     # ---------- Monte Carlo importance ----------
 
+    def importance_covers(self, game: GameRow) -> bool:
+        """False for a bowl or playoff game. The win-count bands (bowl
+        eligibility, 8 and 10 wins, ...) describe the regular season, which is
+        over by then; simulated on top of it, a bowl between two 7-5 teams read
+        as deciding "8 wins" for both and scored like a top NFL game (measured
+        2026-12-20: 17.4 importance points, 8.6/10, for an unranked bowl). The
+        stakes of a postseason game come from its stage instead (the knockout
+        premium for playoff rounds, `BOWL` for the rest).
+        """
+        if (game.extra or {}).get("stage"):
+            return False
+        return super().importance_covers(game)
+
     def outcome_eligible_teams(self) -> Optional[frozenset]:
         """Only teams whose OWN classification is in the selected set may be
         assigned CFB win-count bands.

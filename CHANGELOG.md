@@ -5,8 +5,9 @@
 - College football bowls and the College Football Playoff now reach the slate.
   NCAA Football asked CollegeFootballData for `seasonType=regular`, so the
   slate lost college football after the conference championships. It now asks
-  for `both` (the same number of calls), keeps postseason games out of the
-  season simulation, and gives them a stage instead of CFBD's restarted week
+  for `both` (the same number of calls). Postseason games stay out of the
+  season simulation and get no season importance (the win-count bands are
+  about the regular season); they get a stage instead of CFBD's restarted week
   number: the playoff round, or `BOWL`, a small stage score so a bowl between
   unranked teams still clears a ★1 minimum.
 - College Football Playoff games get the knockout importance premium the World

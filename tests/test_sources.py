@@ -12210,3 +12210,14 @@ class TestNcaafPostseason:
         assert knockout_importance(code, "FIRST_ROUND") < knockout_importance(code, "LAST_16")
         assert knockout_importance("WC", "FIRST_ROUND") is not None  # one map; WC never emits it
         assert knockout_importance(code, "BOWL") is None
+
+    def test_postseason_games_get_no_season_importance(self):
+        from dispatcharr_ranked_matchups.sources.base import GameRow
+        src = NcaafSource(api_key="x")
+        def row(stage):
+            return GameRow(sport_prefix="CFB", sport_label="NCAA Football", home="A", away="B",
+                           rank_home=None, rank_away=None,
+                           start_time=datetime.now(timezone.utc), extra={"stage": stage})
+        assert src.importance_covers(row("BOWL")) is False
+        assert src.importance_covers(row("FINAL")) is False
+        assert src.importance_covers(row(None)) is True
