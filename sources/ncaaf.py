@@ -42,15 +42,25 @@ logger = logging.getLogger("plugins.dispatcharr_ranked_matchups.ncaaf")
 CFBD_BASE = "https://api.collegefootballdata.com"
 
 
-# CFBD's `playoff.round` for College Football Playoff games, as the knockout
-# stage names scoring._KNOCKOUT_IMPORTANCE reads (the playoff is one of
-# `_KNOCKOUT_PREMIUM_COMPETITIONS`, under this source's "CFB" code). A
-# postseason game outside the playoff is a bowl.
+# Playoff rounds as the knockout stage names scoring._KNOCKOUT_IMPORTANCE
+# reads (college football is one of `_KNOCKOUT_PREMIUM_COMPETITIONS`, under
+# this source's "CFB" code). The College Football Playoff comes with CFBD's
+# `playoff.round`; the FCS playoff only with `notes`, "FCS Championship -
+# Semifinals" and plain "FCS Championship" for the final. Any other postseason
+# game (the Celebration Bowl included) is a bowl.
 _CFP_STAGES = {
-    "first_round": "LAST_16",
+    "first_round": "FIRST_ROUND",
     "quarterfinal": "QUARTER_FINALS",
     "semifinal": "SEMI_FINALS",
     "championship": "FINAL",
+}
+_FCS_PLAYOFF = "FCS Championship"
+_FCS_STAGES = {
+    "": "FINAL",
+    "first round": "FIRST_ROUND",
+    "second round": "LAST_16",
+    "quarterfinals": "QUARTER_FINALS",
+    "semifinals": "SEMI_FINALS",
 }
 
 
@@ -60,7 +70,14 @@ def _is_postseason(game: Dict[str, Any]) -> bool:
 
 def _postseason_stage(game: Dict[str, Any]) -> str:
     playoff = game.get("playoff") or {}
-    return _CFP_STAGES.get(playoff.get("round"), "BOWL")
+    if playoff.get("round") in _CFP_STAGES:
+        return _CFP_STAGES[playoff["round"]]
+    notes = (game.get("notes") or "").strip()
+    if notes.startswith(_FCS_PLAYOFF):
+        round_name = notes[len(_FCS_PLAYOFF):].strip(" -").lower()
+        # An unknown round is still a playoff game, never a bowl.
+        return _FCS_STAGES.get(round_name, "PLAYOFF_ROUND")
+    return "BOWL"
 
 
 def _record_dict(rec: Optional[Tuple[int, int]]) -> Optional[Dict[str, int]]:

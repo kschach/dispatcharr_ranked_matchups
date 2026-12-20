@@ -12138,6 +12138,20 @@ class TestNcaafPostseason:
                  playoff={"competition": "cfp", "round": "quarterfinal"}),
         ]
 
+    def test_fcs_playoff_rounds_from_notes(self):
+        from dispatcharr_ranked_matchups.sources.ncaaf import _postseason_stage
+        def stage(notes):
+            return _postseason_stage({"notes": notes, "playoff": None})
+        assert stage("FCS Championship") == "FINAL"
+        assert stage("FCS Championship - Semifinals") == "SEMI_FINALS"
+        assert stage("FCS Championship - Quarterfinals") == "QUARTER_FINALS"
+        assert stage("FCS Championship - Second Round") == "LAST_16"
+        assert stage("FCS Championship - First Round") == "FIRST_ROUND"
+        assert stage("FCS Championship - Some New Round") == "PLAYOFF_ROUND"
+        assert stage("Cricket Celebration Bowl") == "BOWL"
+        assert _postseason_stage({"notes": "College Football Playoff First Round Game",
+                                  "playoff": {"round": "first_round"}}) == "FIRST_ROUND"
+
     def _src(self, monkeypatch):
         from dispatcharr_ranked_matchups.sources import ncaaf as ncaaf_mod
         rows = self._rows()
@@ -12193,4 +12207,6 @@ class TestNcaafPostseason:
         premiums = [knockout_importance(code, _CFP_STAGES[r])
                     for r in ("first_round", "quarterfinal", "semifinal", "championship")]
         assert all(p for p in premiums) and premiums == sorted(premiums)
+        assert knockout_importance(code, "FIRST_ROUND") < knockout_importance(code, "LAST_16")
+        assert knockout_importance("WC", "FIRST_ROUND") is not None  # one map; WC never emits it
         assert knockout_importance(code, "BOWL") is None

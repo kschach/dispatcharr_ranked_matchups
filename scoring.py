@@ -352,6 +352,9 @@ _EC_KNOCKOUT_THRESHOLDS: List[Tuple[str, str, float]] = [
 # If the importance weight is retuned, these displayed targets shift proportionally,
 # which is the intended, coherent behavior of an importance weight.
 _KNOCKOUT_IMPORTANCE: Dict[str, float] = {
+    # College football's playoff opening round (CFP first round, FCS round of
+    # 24): below the round of 16, so it stays clearly under the later rounds.
+    "FIRST_ROUND":    2.5,
     "LAST_32":        2.8,
     "LAST_16":        3.4,
     "QUARTER_FINALS": 4.0,
@@ -373,7 +376,8 @@ _KNOCKOUT_PREMIUM_COMPETITIONS: Dict[str, str] = {
     "WC": "World Cup",
     "EC": "EURO",
     # College football (sources/ncaaf.py, code "CFB"): only its playoff rounds
-    # carry these stage names; bowls are "BOWL", which has no premium.
+    # (the College Football Playoff and the FCS playoff) carry these stage
+    # names; bowls are "BOWL", which has no premium.
     "CFB": "College Football Playoff",
 }
 
@@ -1378,6 +1382,7 @@ def score_game(signals: GameSignals, weights: Weights, *,
             "QUARTER_FINALS": 2.5, "QUARTER_FINAL": 2.5,
             "ROUND_OF_16": 1.5, "LAST_16": 1.5,
             "ROUND_OF_32": 1.0, "LAST_32": 1.0,
+            "FIRST_ROUND": 1.0,
             "PLAYOFF_ROUND": 1.0, "PLAYOFFS": 1.0,
             # A college football bowl outside the playoff: most pair two
             # unranked teams, so without this one scores on its spread alone.
@@ -1722,6 +1727,7 @@ _TOURNAMENT_STAGE_LABELS: Dict[str, str] = {
     "SEMI_FINALS": "Semifinal", "SEMI_FINAL": "Semifinal",
     "QUARTER_FINALS": "Quarterfinal", "QUARTER_FINAL": "Quarterfinal",
     "ROUND_OF_16": "Round of 16", "LAST_16": "Round of 16",
+    "FIRST_ROUND": "First Round",
     "ROUND_OF_32": "Round of 32", "LAST_32": "Round of 32",
     "PLAYOFF_ROUND": "Playoff", "PLAYOFFS": "Playoff",
     "BOWL": "Bowl",

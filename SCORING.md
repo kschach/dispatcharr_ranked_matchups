@@ -252,6 +252,7 @@ default 1.5):
 | `QUARTER_FINALS` | 2.5 | 3.75 |
 | `ROUND_OF_16` / `LAST_16` | 1.5 | 2.25 |
 | `ROUND_OF_32` / `LAST_32` | 1.0 | 1.5 |
+| `FIRST_ROUND` (college football playoff opening round) | 1.0 | 1.5 |
 | `PLAYOFFS` (entry round) | 1.0 | 1.5 |
 | `MAJOR` (golf majors, tennis Slams, numbered UFC events, title boxing) | 4.5 | 6.75 |
 | `TOUR_PLAYOFF` (golf's FedEx Cup playoffs) | 3.0 | 4.5 |

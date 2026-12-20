@@ -12,6 +12,10 @@
 - College Football Playoff games get the knockout importance premium the World
   Cup and EURO use (`_KNOCKOUT_PREMIUM_COMPETITIONS`), so every playoff round
   outranks any bowl and the rounds escalate toward the final.
+- FCS playoff games (with the `D1 FBS + FCS` setting) are read from CFBD's
+  `notes` ("FCS Championship - Semifinals") and scored like the College
+  Football Playoff. A new `FIRST_ROUND` stage, for the playoffs' opening round,
+  gets a smaller premium than the round of 16.
 
 ## 2.1.6
 
