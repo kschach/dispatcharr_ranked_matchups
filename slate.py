@@ -926,6 +926,8 @@ def check(plugin, settings, scheduled=False):
     from django.db import close_old_connections
     if settings.get('dry_run'):
         return {'status': 'ok', 'message': 'Dry run: no feed checks or slate writes.'}
+    if scheduled and settings.get('background_feed_checks') is False:
+        return {'status': 'ok', 'message': 'Background feed checks are off.'}
     games = {plugin._build_marker_key(g): g for g in plugin._read_cache().get('games', [])}
     if settings.get('channel_id'):
         channels = Channel.objects.filter(pk=settings['channel_id'], tvg_id__in=games)

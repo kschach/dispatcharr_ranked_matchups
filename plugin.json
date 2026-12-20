@@ -419,6 +419,14 @@
       "section": "_section_sources"
     },
     {
+      "id": "background_feed_checks",
+      "type": "boolean",
+      "label": "Check matchup feeds in the background",
+      "default": true,
+      "help_text": "When on (default), the scheduler briefly opens matchup feeds to see whether they still play, and shows an outage card when every feed of a game has failed. Each check takes one provider connection for a few seconds. Turn it off if your provider allows only one connection per login. The manual feed check keeps working.",
+      "section": "_section_apply"
+    },
+    {
       "id": "_section_health",
       "type": "section",
       "label": "Health monitoring (optional)",
