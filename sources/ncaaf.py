@@ -42,13 +42,14 @@ logger = logging.getLogger("plugins.dispatcharr_ranked_matchups.ncaaf")
 CFBD_BASE = "https://api.collegefootballdata.com"
 
 
-# CFBD's `playoff.round` for College Football Playoff games, as the stage
-# names scoring.py already scores. A postseason game outside the playoff is a
-# bowl.
+# CFBD's `playoff.round` for College Football Playoff games, as the knockout
+# stage names scoring._KNOCKOUT_IMPORTANCE reads (the playoff is one of
+# `_KNOCKOUT_PREMIUM_COMPETITIONS`, under this source's "CFB" code). A
+# postseason game outside the playoff is a bowl.
 _CFP_STAGES = {
-    "first_round": "ROUND_OF_16",
-    "quarterfinal": "QUARTER_FINAL",
-    "semifinal": "SEMI_FINAL",
+    "first_round": "LAST_16",
+    "quarterfinal": "QUARTER_FINALS",
+    "semifinal": "SEMI_FINALS",
     "championship": "FINAL",
 }
 

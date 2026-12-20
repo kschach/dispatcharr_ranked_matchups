@@ -12178,10 +12178,19 @@ class TestNcaafPostseason:
         assert rows["Ohio State"]["week"] == 14 and rows["Ohio State"]["stage"] is None
         assert rows["Middle Tennessee"]["week"] is None
         assert rows["Middle Tennessee"]["stage"] == "BOWL"
-        assert rows["Georgia"]["stage"] == "QUARTER_FINAL"
+        assert rows["Georgia"]["stage"] == "QUARTER_FINALS"
 
     def test_postseason_stages_score(self):
         from dispatcharr_ranked_matchups.sources.ncaaf import _CFP_STAGES
         from dispatcharr_ranked_matchups.scoring import _TOURNAMENT_STAGE_LABELS
         for stage in list(_CFP_STAGES.values()) + ["BOWL"]:
             assert stage in _TOURNAMENT_STAGE_LABELS, stage
+
+    def test_playoff_rounds_get_the_knockout_premium_and_bowls_do_not(self):
+        from dispatcharr_ranked_matchups.sources.ncaaf import _CFP_STAGES, NcaafSource
+        from dispatcharr_ranked_matchups.scoring import knockout_importance
+        code = NcaafSource.league_context_code
+        premiums = [knockout_importance(code, _CFP_STAGES[r])
+                    for r in ("first_round", "quarterfinal", "semifinal", "championship")]
+        assert all(p for p in premiums) and premiums == sorted(premiums)
+        assert knockout_importance(code, "BOWL") is None

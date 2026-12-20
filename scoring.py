@@ -372,6 +372,9 @@ _KNOCKOUT_IMPORTANCE: Dict[str, float] = {
 _KNOCKOUT_PREMIUM_COMPETITIONS: Dict[str, str] = {
     "WC": "World Cup",
     "EC": "EURO",
+    # College football (sources/ncaaf.py, code "CFB"): only its playoff rounds
+    # carry these stage names; bowls are "BOWL", which has no premium.
+    "CFB": "College Football Playoff",
 }
 
 
