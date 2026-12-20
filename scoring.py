@@ -1376,6 +1376,9 @@ def score_game(signals: GameSignals, weights: Weights, *,
             "ROUND_OF_16": 1.5, "LAST_16": 1.5,
             "ROUND_OF_32": 1.0, "LAST_32": 1.0,
             "PLAYOFF_ROUND": 1.0, "PLAYOFFS": 1.0,
+            # A college football bowl outside the playoff: most pair two
+            # unranked teams, so without this one scores on its spread alone.
+            "BOWL": 1.25,
             # Field events (F1 GP, NASCAR race, golf tour weekly
             # events). These have no two-team head-to-head
             # structure so the rank / favorite / closeness signals
@@ -1718,6 +1721,7 @@ _TOURNAMENT_STAGE_LABELS: Dict[str, str] = {
     "ROUND_OF_16": "Round of 16", "LAST_16": "Round of 16",
     "ROUND_OF_32": "Round of 32", "LAST_32": "Round of 32",
     "PLAYOFF_ROUND": "Playoff", "PLAYOFFS": "Playoff",
+    "BOWL": "Bowl",
     "EVENT": "Event",
     "TOUR_PLAYOFF": "Playoff",
     "MAJOR": "Major",

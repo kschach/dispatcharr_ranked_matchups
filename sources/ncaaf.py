@@ -5,8 +5,8 @@ one key; every request goes through `_college_data`, which keeps answers on
 disk and owns that budget (#337). Three questions per refresh, whatever the
 lookahead:
   1) /rankings: current AP Top-25 (nested polls→ranks shape)
-  2) /games  : the whole regular season (param: ?year=)
-  3) /lines  : the whole regular season's betting lines (no ?week=)
+  2) /games  : the whole season, bowls and playoff included (?year=, seasonType=both)
+  3) /lines  : the whole season's betting lines (no ?week=)
 
 Offseason (Feb-Aug) /games returns no upcoming results; fetch_upcoming
 returns []. CFBD identifies a season by its START year (?year=2024 means
@@ -40,6 +40,26 @@ from .._util import parse_iso_utc
 logger = logging.getLogger("plugins.dispatcharr_ranked_matchups.ncaaf")
 
 CFBD_BASE = "https://api.collegefootballdata.com"
+
+
+# CFBD's `playoff.round` for College Football Playoff games, as the stage
+# names scoring.py already scores. A postseason game outside the playoff is a
+# bowl.
+_CFP_STAGES = {
+    "first_round": "ROUND_OF_16",
+    "quarterfinal": "QUARTER_FINAL",
+    "semifinal": "SEMI_FINAL",
+    "championship": "FINAL",
+}
+
+
+def _is_postseason(game: Dict[str, Any]) -> bool:
+    return game.get("seasonType") == "postseason"
+
+
+def _postseason_stage(game: Dict[str, Any]) -> str:
+    playoff = game.get("playoff") or {}
+    return _CFP_STAGES.get(playoff.get("round"), "BOWL")
 
 
 def _record_dict(rec: Optional[Tuple[int, int]]) -> Optional[Dict[str, int]]:
@@ -177,6 +197,7 @@ class NcaafSource(PointsBasedSportSource):
                 continue
             cfbd_id = g.get("id")
             spread = spread_by_id.get(cfbd_id) if cfbd_id is not None else None
+            postseason = _is_postseason(g)
             rows.append(GameRow(
                 sport_prefix=self.sport_prefix,
                 sport_label=self.sport_label,
@@ -189,7 +210,10 @@ class NcaafSource(PointsBasedSportSource):
                 spread=spread,
                 extra={
                     "cfbd_id": g.get("id"),
-                    "week": g.get("week"),
+                    # CFBD restarts the week count at 1 for the postseason,
+                    # so a bowl would read "week 1". It gets a stage instead.
+                    "week": None if postseason else g.get("week"),
+                    "stage": _postseason_stage(g) if postseason else None,
                     # Win-loss record so far. A win-count sport's whole story
                     # is where a team sits against its win thresholds, and
                     # without the record the preview could only say a team was
@@ -326,7 +350,7 @@ class NcaafSource(PointsBasedSportSource):
             # /games answers with a list of games, `[]` included; an error
             # object or null is a failure, not an empty season.
             answer = get_answer(
-                CFBD_BASE, "/games", {"year": year, "seasonType": "regular"}, self.api_key,
+                CFBD_BASE, "/games", {"year": year, "seasonType": "both"}, self.api_key,
                 timeout=60, log_tag="ncaaf", check=require_rows,
             )
         except CollegeQuotaUnavailable:
@@ -430,12 +454,12 @@ class NcaafSource(PointsBasedSportSource):
     def _fetch_spreads(self, year: int, games: List[Dict]) -> Dict[int, float]:
         if not games:
             return {}
-        # ONE question for the whole regular season (#337): without `week`,
+        # ONE question for the whole season (#337): without `week`,
         # /lines answers every game, so a long lookahead costs no extra calls
         # against the monthly pool. DO NOT go back to one request per week.
         try:
             lines = get_json(
-                CFBD_BASE, "/lines", {"year": year, "seasonType": "regular"},
+                CFBD_BASE, "/lines", {"year": year, "seasonType": "both"},
                 self.api_key, timeout=30, log_tag="ncaaf", check=require_rows,
             )
         except CollegeQuotaUnavailable as e:
@@ -529,6 +553,10 @@ class NcaafSource(PointsBasedSportSource):
         out: List[Dict[str, Any]] = []
         for g in raw:
             if not self._in_selected_divisions(g):
+                continue
+            # The win-count thresholds (bowl eligibility, ...) are about the
+            # regular season: a bowl must not count as one more game toward them.
+            if _is_postseason(g):
                 continue
             home = g.get("homeTeam") or g.get("home_team")
             away = g.get("awayTeam") or g.get("away_team")

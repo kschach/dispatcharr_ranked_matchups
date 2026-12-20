@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- College football bowls and the College Football Playoff now reach the slate.
+  NCAA Football asked CollegeFootballData for `seasonType=regular`, so the
+  slate lost college football after the conference championships. It now asks
+  for `both` (the same number of calls), keeps postseason games out of the
+  season simulation, and gives them a stage instead of CFBD's restarted week
+  number: the playoff round, or `BOWL`, a small stage score so a bowl between
+  unranked teams still clears a ★1 minimum.
+
 ## 2.1.6
 
 - With matchup logos enabled, a non-dry-run apply now deletes the matchup logo
