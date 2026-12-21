@@ -230,6 +230,21 @@ def test_mls_a_failed_conference_map_fails_the_season(monkeypatch):
 # End to end: the refresh reports it
 # ---------------------------------------------------------------------------
 
+def _dead_season_day() -> date:
+    """A 2026-27 NBA season day the refresh's upcoming sweep never asks for,
+    for the tests below that run a whole refresh. The sweep walks the days
+    from yesterday to the lookahead, so a fixed day (2026-12-25 here) entered
+    it every December: the cost guards then found it asked for by the sweep,
+    not by a season walk, and failed from 2026-12-19 on. The season day
+    farthest from today is months outside any lookahead."""
+    today = datetime.now(UTC).date()
+    return max((date(2026, 10, 15), date(2027, 4, 15)), key=lambda d: abs((d - today).days))
+
+
+DEAD_DAY = _dead_season_day()
+DEAD = DEAD_DAY.strftime("%Y%m%d")
+
+
 def _nba_slate(monkeypatch, dead_day):
     """NBA with one game tomorrow (Boston v Denver, 23:00Z) and a season
     walk in which `dead_day` (YYYYMMDD) fails every time. Returns (source,
@@ -268,7 +283,7 @@ def test_a_failed_season_holds_the_league_like_a_failed_rank_feed(monkeypatch, r
     cut, with no standings stakes at all). Now the label is an outage, as a
     failed rank feed is (#283): the game published last time is held with
     the score it had, and the summary says why."""
-    src, tomorrow, _asked = _nba_slate(monkeypatch, dead_day="20261225")
+    src, tomorrow, _asked = _nba_slate(monkeypatch, dead_day=DEAD)
     write_prior, run, read = refresh_env
     write_prior([_published(tomorrow, 8.5, 4.0)])
     run([src], weight_importance=1)   # refresh_env turns importance off by default
@@ -277,7 +292,7 @@ def test_a_failed_season_holds_the_league_like_a_failed_rank_feed(monkeypatch, r
         ("Boston", "Denver", 8.5, 4.0)]
     assert [s for s in cache["summary"] if s.startswith("NBA:")] == [
         "NBA: error (season not fetched whole: no answer for 1 day(s) of the season "
-        "(2026-12-25..2026-12-25))"
+        f"({DEAD_DAY}..{DEAD_DAY}))"
     ]
 
 
@@ -299,12 +314,12 @@ def test_no_season_is_read_with_importance_off(monkeypatch, refresh_env):
     check asks for no season, so it never holds the label. (A playoff
     source's SEEDING season is read when `_build_sources` builds it, as it
     always was; this source is handed in directly.)"""
-    src, _tomorrow, asked = _nba_slate(monkeypatch, dead_day="20261225")
+    src, _tomorrow, asked = _nba_slate(monkeypatch, dead_day=DEAD)
     _write_prior, run, read = refresh_env
     run([src])   # refresh_env's default: importance off
     cache = read()
     assert [(g["home"], g["away"]) for g in cache["games"]] == [("Boston", "Denver")]
-    assert "20261225" not in asked
+    assert DEAD not in asked
     assert not any(s.startswith("NBA: error") for s in cache["summary"])
 
 
@@ -318,7 +333,7 @@ def test_no_season_is_read_for_a_league_with_nothing_on_the_slate(monkeypatch, r
 
     def nba_get(url, *a, **k):
         asked.append(url.split("dates=")[1][:8])
-        return None if "dates=20261225" in url else {"events": []}
+        return None if f"dates={DEAD}" in url else {"events": []}
 
     tomorrow = (datetime.now(UTC) + timedelta(days=1)).replace(hour=23, minute=0, second=0, microsecond=0)
     game = _event("f1", "Buffalo", "Miami", tomorrow, "pre")
@@ -330,7 +345,7 @@ def test_no_season_is_read_for_a_league_with_nothing_on_the_slate(monkeypatch, r
         weight_importance=1)
     cache = read()
     assert [(g["home"], g["away"]) for g in cache["games"]] == [("Buffalo", "Miami")]
-    assert "20261225" not in asked
+    assert DEAD not in asked
     assert not any(s.startswith("NBA: error") for s in cache["summary"])
 
 
@@ -340,12 +355,12 @@ def test_a_league_the_favorites_gate_drops_reads_no_season(monkeypatch, refresh_
     games the gate drops is never scored, but its season was still walked
     (three requests for NCAAM) and a failure held the label. Now the check
     asks the same gate first. A favorite's game is still checked, and held."""
-    src, tomorrow, asked = _nba_slate(monkeypatch, dead_day="20261225")
+    src, tomorrow, asked = _nba_slate(monkeypatch, dead_day=DEAD)
     write_prior, run, read = refresh_env
     write_prior([_published(tomorrow, 8.5, 4.0)])
     run([src], weight_importance=1, favorites_only="strict", favorites=favorites)
     cache = read()
-    assert ("20261225" in asked) is held
+    assert (DEAD in asked) is held
     assert any(s.startswith("NBA: error") for s in cache["summary"]) is held
 
 
@@ -354,7 +369,7 @@ def test_a_playoff_seeded_from_a_failed_season_is_held_in_the_refresh(monkeypatc
     seeding season failed (`strength_sources`) is an outage in the fetch
     loop, and the game it published last time is held."""
     from dispatcharr_ranked_matchups.sources.base import GameRow, SportSource
-    reg, tomorrow, _asked = _nba_slate(monkeypatch, dead_day="20261225")
+    reg, tomorrow, _asked = _nba_slate(monkeypatch, dead_day=DEAD)
     reg._fetch_games_cached()   # read when the sources were built
 
     class _Finals(SportSource):
@@ -376,7 +391,7 @@ def test_a_playoff_seeded_from_a_failed_season_is_held_in_the_refresh(monkeypatc
     assert [(g["sport_label"], g["score"]) for g in cache["games"]] == [("NBA Playoffs", 9.0)]
     assert [s for s in cache["summary"] if s.startswith("NBA Playoffs:")] == [
         "NBA Playoffs: error (season not fetched whole: no answer for 1 day(s) of the "
-        "season (2026-12-25..2026-12-25))"
+        f"season ({DEAD_DAY}..{DEAD_DAY}))"
     ]
 
 
@@ -387,7 +402,7 @@ def test_a_postseason_game_kept_by_its_round_still_checks_its_season(monkeypatch
     skipped its failed seeding season, and the game was then kept and scored
     on the league prior. Placement now runs first, so the label is held."""
     from dispatcharr_ranked_matchups.sources.base import GameRow, SportSource
-    reg, tomorrow, _asked = _nba_slate(monkeypatch, dead_day="20261225")
+    reg, tomorrow, _asked = _nba_slate(monkeypatch, dead_day=DEAD)
     reg._fetch_games_cached()
 
     class _Finals(SportSource):
