@@ -12116,3 +12116,108 @@ class TestNcaafTeamRecords:
         assert _record_dict(None) is None
         # 0-0 is falsy as a tuple only if empty; a real 0-0 must survive.
         assert _record_dict((0, 0)) == {"wins": 0, "losses": 0}
+
+
+class TestNcaafPostseason:
+    """Bowls and the playoff come in the same /games answer (seasonType=both).
+    They get a stage instead of CFBD's restarted week number, and stay out of
+    the season population: the win-count thresholds are regular-season ones."""
+
+    @staticmethod
+    def _rows():
+        soon = (datetime.now(timezone.utc) + timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+        base = {"homeClassification": "fbs", "awayClassification": "fbs",
+                "startDate": soon, "season": 2026, "completed": False}
+        return [
+            dict(base, id=1, homeTeam="Ohio State", awayTeam="Texas",
+                 week=14, seasonType="regular"),
+            dict(base, id=2, homeTeam="Middle Tennessee", awayTeam="App State",
+                 week=1, seasonType="postseason", notes="Some Bowl", playoff=None),
+            dict(base, id=3, homeTeam="Georgia", awayTeam="Oregon",
+                 week=1, seasonType="postseason", notes="Rose Bowl",
+                 playoff={"competition": "cfp", "round": "quarterfinal"}),
+        ]
+
+    def test_fcs_playoff_rounds_from_notes(self):
+        from dispatcharr_ranked_matchups.sources.ncaaf import _postseason_stage
+        def stage(notes):
+            return _postseason_stage({"notes": notes, "playoff": None})
+        assert stage("FCS Championship") == "FINAL"
+        assert stage("FCS Championship - Semifinals") == "SEMI_FINALS"
+        assert stage("FCS Championship - Quarterfinals") == "QUARTER_FINALS"
+        assert stage("FCS Championship - Second Round") == "LAST_16"
+        assert stage("FCS Championship - First Round") == "FIRST_ROUND"
+        assert stage("FCS Championship - Some New Round") == "PLAYOFF_ROUND"
+        assert stage("Cricket Celebration Bowl") == "BOWL"
+        assert _postseason_stage({"notes": "College Football Playoff First Round Game",
+                                  "playoff": {"round": "first_round"}}) == "FIRST_ROUND"
+
+    def _src(self, monkeypatch):
+        from dispatcharr_ranked_matchups.sources import ncaaf as ncaaf_mod
+        rows = self._rows()
+        seen = []
+
+        class FakeResp:
+            headers = {}
+
+            @staticmethod
+            def raise_for_status():
+                return None
+
+            @staticmethod
+            def json():
+                return list(rows)
+
+        def fake_get(url, *a, **k):
+            seen.append((url, (k.get("params") or {}).get("seasonType")))
+            return FakeResp()
+
+        stub_requests_get(monkeypatch, fake_get)
+        return ncaaf_mod, ncaaf_mod.NcaafSource(api_key="x"), seen
+
+    def test_asks_for_both_season_types(self, monkeypatch):
+        _, src, seen = self._src(monkeypatch)
+        src._fetch_games(2026, days_ahead=7)
+        assert [t for u, t in seen if u.endswith("/games")] == ["both"]
+
+    def test_postseason_stays_out_of_the_season_population(self, monkeypatch):
+        _, src, _ = self._src(monkeypatch)
+        assert {m["id"] for m in src._fetch_full_season_games()} == {1}
+
+    def test_stage_replaces_week(self, monkeypatch):
+        ncaaf_mod, src, _ = self._src(monkeypatch)
+        monkeypatch.setattr(src, "_fetch_rankings", lambda year: {})
+        monkeypatch.setattr(src, "_fetch_spreads", lambda year, games: {})
+        rows = {r.home: r.extra for r in src.fetch_upcoming(days_ahead=7)}
+        assert rows["Ohio State"]["week"] == 14 and rows["Ohio State"]["stage"] is None
+        assert rows["Middle Tennessee"]["week"] is None
+        assert rows["Middle Tennessee"]["stage"] == "BOWL"
+        assert rows["Georgia"]["stage"] == "QUARTER_FINALS"
+
+    def test_postseason_stages_score(self):
+        from dispatcharr_ranked_matchups.sources.ncaaf import _CFP_STAGES
+        from dispatcharr_ranked_matchups.scoring import _TOURNAMENT_STAGE_LABELS
+        for stage in list(_CFP_STAGES.values()) + ["BOWL"]:
+            assert stage in _TOURNAMENT_STAGE_LABELS, stage
+
+    def test_playoff_rounds_get_the_knockout_premium_and_bowls_do_not(self):
+        from dispatcharr_ranked_matchups.sources.ncaaf import _CFP_STAGES, NcaafSource
+        from dispatcharr_ranked_matchups.scoring import knockout_importance
+        code = NcaafSource.league_context_code
+        premiums = [knockout_importance(code, _CFP_STAGES[r])
+                    for r in ("first_round", "quarterfinal", "semifinal", "championship")]
+        assert all(p for p in premiums) and premiums == sorted(premiums)
+        assert knockout_importance(code, "FIRST_ROUND") < knockout_importance(code, "LAST_16")
+        assert knockout_importance("WC", "FIRST_ROUND") is not None  # one map; WC never emits it
+        assert knockout_importance(code, "BOWL") is None
+
+    def test_postseason_games_get_no_season_importance(self):
+        from dispatcharr_ranked_matchups.sources.base import GameRow
+        src = NcaafSource(api_key="x")
+        def row(stage):
+            return GameRow(sport_prefix="CFB", sport_label="NCAA Football", home="A", away="B",
+                           rank_home=None, rank_away=None,
+                           start_time=datetime.now(timezone.utc), extra={"stage": stage})
+        assert src.importance_covers(row("BOWL")) is False
+        assert src.importance_covers(row("FINAL")) is False
+        assert src.importance_covers(row(None)) is True

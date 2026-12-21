@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- College football bowls and the College Football Playoff now reach the slate.
+  NCAA Football asked CollegeFootballData for `seasonType=regular`, so the
+  slate lost college football after the conference championships. It now asks
+  for `both` (the same number of calls). Postseason games stay out of the
+  season simulation and get no season importance (the win-count bands are
+  about the regular season); they get a stage instead of CFBD's restarted week
+  number: the playoff round, or `BOWL`, a small stage score so a bowl between
+  unranked teams still clears a ★1 minimum.
+- College Football Playoff games get the knockout importance premium the World
+  Cup and EURO use (`_KNOCKOUT_PREMIUM_COMPETITIONS`), so every playoff round
+  outranks any bowl and the rounds escalate toward the final.
+- FCS playoff games (with the `D1 FBS + FCS` setting) are read from CFBD's
+  `notes` ("FCS Championship - Semifinals") and scored like the College
+  Football Playoff. A new `FIRST_ROUND` stage, for the playoffs' opening round,
+  gets a smaller premium than the round of 16.
+
 ## 2.1.6
 
 - With matchup logos enabled, a non-dry-run apply now deletes the matchup logo
